@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROTC QR Camera Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f7;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+    }
+
+    h2 { color: #17365d; }
+
+    #reader {
+      width: 100%;
+      margin: 20px auto;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 6px;
+      background: #17365d;
+      color: white;
+      cursor: pointer;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h2>ROTC QR CAMERA SCANNER</h2>
+    <p>Place the student's QR code in front of the camera.</p>
+
+    <div id="reader"></div>
+
+    <button onclick="startCamera()">START CAMERA</button>
+    <button onclick="stopCamera()">STOP CAMERA</button>
+
+    <div id="result">Waiting for QR code...</div>
+  </div>
+
+  <script>
+    let scanner = new Html5Qrcode("reader");
+    let scanning = false;
+
+    function startCamera() {
+      if (scanning) return;
+
+      scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+        function(decodedText) {
+          document.getElementById("result").innerHTML =
+            "QR CODE DETECTED:<br>" + decodedText;
+
+          stopCamera();
+        },
+        function(error) {}
+      ).then(() => {
+        scanning = true;
+      }).catch(error => {
+        document.getElementById("result").textContent =
+          "Camera error: " + error;
+      });
+    }
+
+    function stopCamera() {
+      if (!scanning) return;
+
+      scanner.stop().then(() => {
+        scanning = false;
+      });
+    }
+  </script>
+</body>
+</html>
