@@ -24,7 +24,9 @@
       box-shadow: 0 2px 10px #0001;
     }
 
-    h2 { color: #17365d; }
+    h2 {
+      color: #17365d;
+    }
 
     input {
       width: 90%;
@@ -60,18 +62,32 @@
       padding: 12px;
       border-radius: 6px;
       overflow-wrap: anywhere;
+      white-space: pre-line;
       font-weight: bold;
     }
 
-    .success { background: #d4edda; color: #155724; }
-    .error { background: #f8d7da; color: #721c24; }
-    .info { background: #e2e3e5; color: #383d41; }
+    .success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .info {
+      background: #e2e3e5;
+      color: #383d41;
+    }
   </style>
 </head>
 
 <body>
   <div class="container">
+
     <h2>ROTC QR ATTENDANCE</h2>
+
     <p>Enter the authorized scanner PIN, then scan the cadet's QR code.</p>
 
     <input
@@ -83,10 +99,18 @@
 
     <div id="reader"></div>
 
-    <button id="startButton" onclick="startCamera()">START CAMERA</button>
-    <button onclick="stopCamera()">STOP CAMERA</button>
+    <button id="startButton" onclick="startCamera()">
+      START CAMERA
+    </button>
 
-    <div id="result" class="info">Waiting for QR code...</div>
+    <button onclick="stopCamera()">
+      STOP CAMERA
+    </button>
+
+    <div id="result" class="info">
+      Waiting for QR code...
+    </div>
+
   </div>
 
   <script>
@@ -101,6 +125,7 @@
 
     function showMessage(message, type) {
       const result = document.getElementById("result");
+
       result.className = type;
       result.textContent = message;
     }
@@ -109,7 +134,10 @@
       const pin = document.getElementById("pin").value.trim();
 
       if (!pin) {
-        showMessage("Please enter the scanner PIN first.", "error");
+        showMessage(
+          "Please enter the scanner PIN first.",
+          "error"
+        );
         return;
       }
 
@@ -119,49 +147,74 @@
         { facingMode: "environment" },
         {
           fps: 10,
-          qrbox: { width: 250, height: 250 }
+          qrbox: {
+            width: 250,
+            height: 250
+          }
         },
         function(decodedText) {
           if (processing) return;
 
           processing = true;
+
           stopCamera();
+
           submitAttendance(decodedText.trim());
         },
         function(error) {}
-      ).then(() => {
+      )
+      .then(() => {
         scanning = true;
-        showMessage("Camera is ready. Scan a QR code.", "info");
-      }).catch(error => {
-        showMessage("Camera error: " + error, "error");
+
+        showMessage(
+          "Camera is ready. Scan a QR code.",
+          "info"
+        );
+      })
+      .catch(error => {
+        showMessage(
+          "Camera error: " + error,
+          "error"
+        );
       });
     }
 
     function stopCamera() {
       if (!scanning) return;
 
-      scanner.stop().then(() => {
-        scanning = false;
-      }).catch(error => {
-        scanning = false;
-      });
+      scanner.stop()
+        .then(() => {
+          scanning = false;
+        })
+        .catch(error => {
+          scanning = false;
+        });
     }
 
     function submitAttendance(studentId) {
       const pin = document.getElementById("pin").value.trim();
 
-      showMessage("Processing attendance for " + studentId + "...", "info");
+      showMessage(
+        "Processing attendance for " + studentId + "...",
+        "info"
+      );
 
       const callbackName =
         "rotcCallback_" + Date.now() + "_" + (++callbackCounter);
 
       const script = document.createElement("script");
 
+      script.async = true;
+
       let finished = false;
+      let timeoutId;
 
       function cleanup() {
         if (finished) return;
+
         finished = true;
+
+        clearTimeout(timeoutId);
 
         delete window[callbackName];
 
@@ -171,6 +224,8 @@
       }
 
       window[callbackName] = function(response) {
+        if (finished) return;
+
         cleanup();
 
         if (response.success) {
@@ -182,21 +237,34 @@
             "\nTab: " + response.tab,
             "success"
           );
+
         } else if (response.duplicate) {
-          showMessage("ALREADY RECORDED\n" + response.message, "error");
+          showMessage(
+            "ALREADY RECORDED\n" + response.message,
+            "error"
+          );
+
         } else {
-          showMessage("FAILED\n" + response.message, "error");
+          showMessage(
+            "FAILED\n" + response.message,
+            "error"
+          );
         }
 
         processing = false;
       };
 
       script.onerror = function() {
+        if (finished) return;
+
         cleanup();
+
         showMessage(
-          "Unable to connect to Apps Script. Check your internet connection and deployment.",
+          "CONNECTION ERROR.\n" +
+          "Check the attendance sheet before scanning again.",
           "error"
         );
+
         processing = false;
       };
 
@@ -207,17 +275,25 @@
         callback: callbackName
       });
 
-      script.src = APPS_SCRIPT_URL + "?" + params.toString();
+      script.src =
+        APPS_SCRIPT_URL + "?" + params.toString();
 
       document.body.appendChild(script);
 
-      setTimeout(() => {
-        if (!finished) {
-          cleanup();
-          showMessage("Request timed out. Please try again.", "error");
-          processing = false;
-        }
-      }, 20000);
+      timeoutId = setTimeout(() => {
+        if (finished) return;
+
+        cleanup();
+
+        showMessage(
+          "CONNECTION TIMEOUT.\n" +
+          "Check Google Sheets first before scanning again.",
+          "error"
+        );
+
+        processing = false;
+
+      }, 60000);
     }
   </script>
 </body>
